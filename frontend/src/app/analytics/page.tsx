@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
-import { dashboard, invoices as invoicesApi, customers as customersApi, type Customer } from '@/lib/api';
+import { BASE_URL, dashboard, invoices as invoicesApi, customers as customersApi, type Customer } from '@/lib/api';
 
 type RevenuePoint = { month: string; amount: number };
 type ClientRow = { name: string; revenue: number; invoices: number; risk: string };
@@ -30,7 +30,7 @@ export default function AnalyticsPage() {
   async function load() {
     setLoading(true);
     try {
-      const base = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
+      const base = BASE_URL;
       const token = localStorage.getItem('token');
       const h = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 

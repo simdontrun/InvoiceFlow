@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
-import { dashboard, invoices as invoicesApi, type DashboardAnalytics, type Invoice } from '@/lib/api';
+import { dashboard, invoices as invoicesApi, type DashboardAnalytics, type Invoice, BASE_URL } from '@/lib/api';
 
 function StatCard({ label, value, delta, deltaUp, color, icon, sub }: {
   label: string; value: string; delta?: string; deltaUp?: boolean; color: string; icon: string; sub?: string;
@@ -66,7 +66,7 @@ async function getAIWeeklySummary(): Promise<string> {
   try {
     const token = localStorage.getItem('token');
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1'}/ai/weekly-summary`,
+      `${BASE_URL}/ai/weekly-summary`,
       {
         method: 'POST',
         signal: controller.signal,

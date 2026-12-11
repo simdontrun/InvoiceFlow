@@ -328,7 +328,10 @@ class AIUsageMiddleware(BaseHTTPMiddleware):
 # ✅ Move CORSMiddleware to be registered FIRST
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(","),
+    allow_origins=os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://localhost:5173,https://invoice-flow-simdontrun.vercel.app"
+    ).split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

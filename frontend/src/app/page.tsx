@@ -897,7 +897,7 @@ export default function LandingPage() {
         </p>
         <div className="hero-ctas">
           <a href="/login" className="btn btn-primary btn-lg">Open the app →</a>
-          <a href="https://github.com/staritisha/InvoiceFlow" target="_blank" rel="noreferrer" className="btn btn-secondary btn-lg">View on GitHub</a>
+          <a href="https://github.com/simdontrun/InvoiceFlow" target="_blank" rel="noreferrer" className="btn btn-secondary btn-lg">View on GitHub</a>
         </div>
         <div className="ticker-wrap">
           <div className="ticker-item">
@@ -1066,7 +1066,7 @@ export default function LandingPage() {
           <p className="cta-sub">Sign in to the live app or explore the source on GitHub.</p>
           <div className="cta-actions">
             <a href="/login" className="btn btn-primary btn-lg">Open the app →</a>
-            <a href="https://github.com/staritisha/InvoiceFlow" target="_blank" rel="noreferrer" className="btn btn-ghost btn-lg">GitHub</a>
+            <a href="https://github.com/simdontrun/InvoiceFlow" target="_blank" rel="noreferrer" className="btn btn-ghost btn-lg">GitHub</a>
           </div>
         </div>
       </section>
