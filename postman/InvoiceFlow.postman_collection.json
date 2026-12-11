@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "InvoiceFlow API",
+    "description": "Complete API test collection for InvoiceFlow. Covers authentication, customers, invoices, platform health, negative cases, and authorization boundaries.\n\nBefore running:\n1. Import this collection and the environment file.\n2. Set baseUrl in your environment (default: http://localhost:8000).\n3. Run the 'Register + Login' request first — it auto-sets the authToken variable.\n4. All subsequent requests use {{authToken}} automatically.",
+    "_postman_id": "invoiceflow-api-collection-v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8000"},
+    {"key": "authToken", "value": ""},
+    {"key": "customerId", "value": ""},
+    {"key": "invoiceId", "value": ""},
+    {"key": "testEmail", "value": "postman_test@example.com"},
+    {"key": "testPassword", "value": "Postman#Test9!"}
+  ],
+  "item": [
+    {
+      "name": "Platform Health",
+      "item": [
+        {
+          "name": "GET / Root",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/",
+            "description": "Root endpoint — confirms service is running"
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has service field', () => pm.expect(pm.response.json()).to.have.property('service'));"
+          ]}}]
+        },
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Health check — verifies DB and app status"
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status field present', () => pm.expect(pm.response.json()).to.have.property('status'));",
+            "pm.test('Database connected', () => pm.expect(pm.response.json().database).to.equal('connected'));",
+            "pm.test('Response under 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+          ]}}]
+        },
+        {
+          "name": "GET /ready",
+          "request": {"method": "GET", "url": "{{baseUrl}}/ready"},
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ready true', () => pm.expect(pm.response.json().ready).to.be.true);"
+          ]}}]
+        },
+        {
+          "name": "GET /metrics",
+          "request": {"method": "GET", "url": "{{baseUrl}}/metrics"},
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has total_invoices', () => pm.expect(pm.response.json()).to.have.property('total_invoices'));",
+            "pm.test('Has total_users', () => pm.expect(pm.response.json()).to.have.property('total_users'));"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "POST Register (new user)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\": \"Postman Tester\", \"email\": \"{{testEmail}}\", \"password\": \"{{testPassword}}\"}"
+            }
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "const sc = pm.response.code;",
+            "pm.test('Register returns 200 or 400 (duplicate)', () => pm.expect([200, 400]).to.include(sc));",
+            "if (sc === 200) { pm.test('Has user id', () => pm.expect(pm.response.json()).to.have.property('id')); }"
+          ]}}]
+        },
+        {
+          "name": "POST Login + Set Token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{testEmail}}\", \"password\": \"{{testPassword}}\"}"
+            }
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has access_token', () => pm.expect(pm.response.json()).to.have.property('access_token'));",
+            "pm.test('Has refresh_token', () => pm.expect(pm.response.json()).to.have.property('refresh_token'));",
+            "pm.test('token_type is bearer', () => pm.expect(pm.response.json().token_type).to.equal('bearer'));",
+            "if (pm.response.code === 200) { pm.collectionVariables.set('authToken', pm.response.json().access_token); }"
+          ]}}]
+        },
+        {
+          "name": "GET /me (authenticated)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/auth/me",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Email matches', () => pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get('testEmail')));"
+          ]}}]
+        },
+        {
+          "name": "GET /me (no token → 401)",
+          "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/auth/me"},
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        },
+        {
+          "name": "POST Login (wrong password → 401)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"email\": \"{{testEmail}}\", \"password\": \"WrongPassword!\"}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        },
+        {
+          "name": "POST Register (weak password → 422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"full_name\": \"Weak\", \"email\": \"weak@example.com\", \"password\": \"password\"}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "POST Create Customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/customers",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{authToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman Test Corp\", \"email\": \"corp@postman.example.com\", \"phone\": \"555-0100\", \"address\": \"1 Test Street\"}"
+            }
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has customer id', () => pm.expect(pm.response.json()).to.have.property('id'));",
+            "pm.collectionVariables.set('customerId', pm.response.json().id);"
+          ]}}]
+        },
+        {
+          "name": "GET List Customers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/customers",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Response is array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+          ]}}]
+        },
+        {
+          "name": "GET Customer by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('ID matches', () => pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get('customerId')));"
+          ]}}]
+        },
+        {
+          "name": "PUT Update Customer",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{authToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {"mode": "raw", "raw": "{\"name\": \"Updated Corp Name\", \"email\": \"updated@postman.example.com\", \"phone\": null, \"address\": null}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Name updated', () => pm.expect(pm.response.json().name).to.equal('Updated Corp Name'));"
+          ]}}]
+        },
+        {
+          "name": "GET Customer 404 (not found)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/customers/999999",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 404', () => pm.response.to.have.status(404));"
+          ]}}]
+        },
+        {
+          "name": "GET Customers (no token → 401)",
+          "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/customers"},
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        }
+      ]
+    },
+    {
+      "name": "Invoices",
+      "item": [
+        {
+          "name": "POST Create Invoice",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/invoices",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{authToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"client_id\": {{customerId}}, \"due_date\": \"2027-12-31T00:00:00Z\", \"notes\": \"Postman test invoice\", \"items\": [{\"description\": \"Consulting\", \"quantity\": \"5\", \"unit_price\": \"200.00\"}, {\"description\": \"Support\", \"quantity\": \"3\", \"unit_price\": \"100.00\"}]}"
+            }
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has invoice_number', () => pm.expect(pm.response.json()).to.have.property('invoice_number'));",
+            "pm.test('Status is draft', () => pm.expect(pm.response.json().status).to.equal('draft'));",
+            "pm.test('Total amount is 1300', () => pm.expect(parseFloat(pm.response.json().total_amount)).to.equal(1300));",
+            "pm.collectionVariables.set('invoiceId', pm.response.json().id);"
+          ]}}]
+        },
+        {
+          "name": "GET List Invoices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/invoices",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Array response', () => pm.expect(pm.response.json()).to.be.an('array'));"
+          ]}}]
+        },
+        {
+          "name": "GET Invoice by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has items', () => pm.expect(pm.response.json().items).to.be.an('array').with.length.greaterThan(0));"
+          ]}}]
+        },
+        {
+          "name": "POST Invoice (empty items → 422)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/invoices",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{authToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {"mode": "raw", "raw": "{\"client_id\": {{customerId}}, \"items\": []}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 422', () => pm.response.to.have.status(422));"
+          ]}}]
+        },
+        {
+          "name": "GET Invoice 404",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/invoices/999999",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 404', () => pm.response.to.have.status(404));"
+          ]}}]
+        },
+        {
+          "name": "GET Invoices (no token → 401)",
+          "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/invoices"},
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 401', () => pm.response.to.have.status(401));"
+          ]}}]
+        },
+        {
+          "name": "DELETE Invoice",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200 or 204', () => pm.expect([200, 204]).to.include(pm.response.code));",
+            "pm.collectionVariables.set('invoiceId', '');"
+          ]}}]
+        },
+        {
+          "name": "DELETE Customer (cleanup)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/customers/{{customerId}}",
+            "header": [{"key": "Authorization", "value": "Bearer {{authToken}}"}]
+          },
+          "event": [{"listen": "test", "script": {"exec": [
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ]}}]
+        }
+      ]
+    }
+  ]
+}

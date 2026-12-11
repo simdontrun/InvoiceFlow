@@ -1,0 +1,49 @@
+{
+  "id": "invoiceflow-local-env",
+  "name": "InvoiceFlow — Local",
+  "_postman_variable_scope": "environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "secret",
+      "enabled": true,
+      "_comment": "Set automatically by the Login request. Do not hardcode a token here."
+    },
+    {
+      "key": "testEmail",
+      "value": "postman_test@example.com",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testPassword",
+      "value": "Postman#Test9!",
+      "type": "secret",
+      "enabled": true,
+      "_comment": "Password meets the strong-password policy (uppercase, lowercase, digit, special char)."
+    },
+    {
+      "key": "customerId",
+      "value": "",
+      "type": "default",
+      "enabled": true,
+      "_comment": "Populated automatically by Create Customer request."
+    },
+    {
+      "key": "invoiceId",
+      "value": "",
+      "type": "default",
+      "enabled": true,
+      "_comment": "Populated automatically by Create Invoice request."
+    }
+  ],
+  "timestamp": 1702300000000,
+  "_comment": "SANITIZED — no real credentials. Rename to environment.json and fill in your values."
+}

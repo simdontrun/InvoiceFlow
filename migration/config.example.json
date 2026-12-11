@@ -1,0 +1,30 @@
+{
+  "_comment": "Copy this to config.json and fill in real values. Never commit config.json.",
+  "source": {
+    "customers_csv": "migration/sample_data/legacy_customers.csv",
+    "invoices_csv": "migration/sample_data/legacy_invoices.csv"
+  },
+  "target": {
+    "database_url": "sqlite:///./migration_target.db",
+    "_note": "Use a TEST database URL only. Never point at production."
+  },
+  "migration": {
+    "batch_size": 50,
+    "dry_run": true,
+    "cohort_filter": null,
+    "_cohort_example": "CUST-001,CUST-002",
+    "idempotency_key_field": "legacy_id",
+    "stop_on_critical_error": true
+  },
+  "validation": {
+    "required_customer_fields": ["legacy_id", "name"],
+    "required_invoice_fields": ["legacy_invoice_id", "legacy_customer_id", "amount", "issue_date", "due_date"],
+    "min_invoice_amount": 0.0,
+    "allowed_currencies": ["USD", "GBP", "EUR", "INR", "SGD", "AUD", "CAD"],
+    "allowed_statuses": ["draft", "pending", "sent", "paid", "overdue", "cancelled"]
+  },
+  "reporting": {
+    "output_dir": "reports/migration",
+    "log_level": "INFO"
+  }
+}

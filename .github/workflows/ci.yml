@@ -2,12 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, engineering-enhancements]
   pull_request:
     branches: [main]
 
 jobs:
-  backend:
+  # ── Original backend tests (preserved exactly) ───────────────────────────
+  backend-original:
+    name: Backend — Original Tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -22,14 +24,112 @@ jobs:
         run: pip install -r requirements.txt pytest httpx psutil
       - name: Lint with ruff
         run: pip install ruff && ruff check app/main.py app/auth.py app/models.py app/schemas.py app/database.py --ignore E501,E402,F401
-      - name: Run tests
+      - name: Run original auth tests
         env:
           DATABASE_URL: sqlite:///./test.db
           SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
           OPENAI_API_KEY: test-key
         run: pytest app/tests/test_auth.py -v --tb=short
 
+  # ── New comprehensive test suite ──────────────────────────────────────────
+  backend-new-tests:
+    name: Backend — Comprehensive Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install -r backend/requirements.txt
+          pip install pytest pytest-html pytest-cov pytest-asyncio httpx psutil
+
+      - name: Lint
+        run: |
+          pip install ruff
+          ruff check backend/app/main.py backend/app/auth.py backend/app/models.py backend/app/schemas.py --ignore E501,E402,F401
+
+      - name: Run unit tests
+        env:
+          DATABASE_URL: sqlite:///./test_suite.db
+          SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
+          OPENAI_API_KEY: sk-test-placeholder
+          RATE_LIMIT_REQUESTS: "10000"
+          RATE_LIMIT_WINDOW: "1"
+        run: |
+          python3 -m pytest tests/unit/ \
+            --pythonpath backend \
+            -v --tb=short \
+            --junitxml=reports/testing/junit_unit.xml \
+            -m "not slow"
+
+      - name: Run integration tests
+        env:
+          DATABASE_URL: sqlite:///./test_suite.db
+          SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
+          OPENAI_API_KEY: sk-test-placeholder
+          RATE_LIMIT_REQUESTS: "10000"
+          RATE_LIMIT_WINDOW: "1"
+        run: |
+          python3 -m pytest tests/integration/ \
+            --pythonpath backend \
+            -v --tb=short \
+            --junitxml=reports/testing/junit_integration.xml
+
+      - name: Run regression suite
+        env:
+          DATABASE_URL: sqlite:///./test_suite.db
+          SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
+          OPENAI_API_KEY: sk-test-placeholder
+          RATE_LIMIT_REQUESTS: "10000"
+          RATE_LIMIT_WINDOW: "1"
+        run: |
+          python3 -m pytest tests/regression/ \
+            --pythonpath backend \
+            -v --tb=short \
+            -m regression \
+            --junitxml=reports/testing/junit_regression.xml
+
+      - name: Run migration tests
+        env:
+          DATABASE_URL: sqlite:///./test_suite.db
+          SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
+          OPENAI_API_KEY: sk-test-placeholder
+        run: |
+          python3 -m pytest tests/migration/ \
+            --pythonpath backend \
+            -v --tb=short \
+            --junitxml=reports/testing/junit_migration.xml
+
+      - name: Generate coverage report
+        env:
+          DATABASE_URL: sqlite:///./test_suite.db
+          SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
+          OPENAI_API_KEY: sk-test-placeholder
+          RATE_LIMIT_REQUESTS: "10000"
+          RATE_LIMIT_WINDOW: "1"
+        run: |
+          python3 -m pytest tests/unit/ tests/integration/ \
+            --pythonpath backend \
+            --cov=backend/app \
+            --cov-report=xml:reports/testing/coverage.xml \
+            --cov-report=html:reports/testing/coverage_html \
+            -q
+        continue-on-error: true  # coverage doesn't block CI
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/testing/
+          retention-days: 30
+
+  # ── Frontend build (preserved exactly) ───────────────────────────────────
   frontend:
+    name: Frontend — Build Check
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,3 +145,34 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
         run: npm run build
+
+  # ── Migration validation (separate job) ──────────────────────────────────
+  migration-dry-run:
+    name: Migration — Dry-Run Validation
+    runs-on: ubuntu-latest
+    needs: [backend-new-tests]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run migration dry-run
+        env:
+          DATABASE_URL: sqlite:///./migration_ci.db
+          SECRET_KEY: test-secret-key-for-ci-testing-only-32chars
+          OPENAI_API_KEY: sk-test-placeholder
+        run: |
+          python3 migration/migrate.py \
+            --dry-run \
+            --customers-csv migration/sample_data/legacy_customers.csv \
+            --invoices-csv migration/sample_data/legacy_invoices.csv \
+            --database-url sqlite:///./migration_ci.db
+      - name: Upload migration reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-reports
+          path: reports/migration/
+          retention-days: 30
