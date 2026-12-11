@@ -1,6 +1,8 @@
 import { ApiError, TIMEOUT_STATUS, TIMEOUT_MESSAGE } from "./errors";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://invoiceflow-xb3x.onrender.com/api/v1";
 
 export { BASE_URL };
 
