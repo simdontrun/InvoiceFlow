@@ -97,13 +97,13 @@ export const auth = {
     request("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
-    }),
+    }) as Promise<LoginResponse>,
 
   register: (data: { full_name: string; email: string; password: string }): Promise<RegisterResponse> =>
     request("/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
+    }) as Promise<RegisterResponse>,
 };
 
 export type Customer = {
@@ -125,9 +125,9 @@ export type CustomerCreate = {
 };
 
 export const customers = {
-  list: async () => {
-    const data = await request("/customers");
-    return data.map((c: any) => ({
+  list: async (): Promise<Customer[]> => {
+    const data = await request("/customers") as Customer[];
+    return data.map((c: Customer) => ({
       ...c,
       company: c.company || "",
       created_at: c.created_at || new Date().toISOString(),
@@ -172,32 +172,32 @@ export type Invoice = {
   id: number;
   invoice_number: string;
   customer_id: number;
+  client_id?: number;
   user_id: number;
   issue_date: string;
   due_date: string;
   status: string;
   total_amount: number;
   notes?: string;
+  items?: InvoiceItemCreate[];
   customer?: Customer;
 };
 
 export const invoices = {
-  list: async () => {
+  list: async (): Promise<Invoice[]> => {
     const [invoiceData, customerData] = await Promise.all([
-      request("/invoices"),
+      request("/invoices") as Promise<Invoice[]>,
       customers.list(),
     ]);
 
-    
-
-    return invoiceData.map((inv: any) => ({
+    return invoiceData.map((inv: Invoice) => ({
       ...inv,
       due_date: inv.due_date || new Date().toISOString(),
-      customer: customerData.find((c: Customer) => c.id === (inv.client_id ?? inv.customer_id)),
+      customer: customerData.find((c: Customer) => c.id === ((inv as any).client_id ?? inv.customer_id)),
     }));
   },
 
-  getAll: () => request("/invoices"),
+  getAll: (): Promise<Invoice[]> => request("/invoices") as Promise<Invoice[]>,
 
   create: async (data: {
     customer_id: number;
@@ -231,13 +231,10 @@ export const invoices = {
 
 
 
-  aiFollowup: (id: number, tone: string = "polite") =>
-
+  aiFollowup: (id: number, tone: string = "polite"): Promise<{ message: string }> =>
     request(`/invoices/${id}/ai-followup?tone=${tone}`, {
-
       method: "POST",
-
-    }),
+    }) as Promise<{ message: string }>,
 
 
   delete: (id: number) =>
@@ -250,21 +247,36 @@ export const invoices = {
   exportCsv: () => `${BASE_URL}/exports/invoices-csv`,
 };
 
+export type DashboardSummary = {
+  total_customers?: number;
+  total_invoices?: number;
+  paid_invoices?: number;
+  draft_invoices?: number;
+  overdue_invoices?: number;
+  total_revenue?: number;
+  unpaid_amount?: number;
+  [key: string]: unknown;
+};
+
 export const dashboard = {
-  analytics: async () => {
-    // Fan-out: 3 parallel requests. Allow 20 s to accommodate Render cold starts
-    // plus the time for all three to complete.
+  analytics: async (): Promise<DashboardAnalytics> => {
     const [summary, invoiceList, monthlyData] = await Promise.all([
-      request("/dashboard/summary", {}, 20_000),
+      request("/dashboard/summary", {}, 20_000) as Promise<DashboardSummary>,
       invoices.list(),
-      request("/dashboard/monthly-revenue", {}, 20_000),
+      request("/dashboard/monthly-revenue", {}, 20_000) as Promise<{ month: string; amount: number }[]>,
     ]);
 
     return {
-      ...summary,
-      pending_amount: summary.unpaid_amount || 0,
+      total_customers: summary.total_customers ?? 0,
+      total_invoices: summary.total_invoices ?? 0,
+      paid_invoices: summary.paid_invoices ?? 0,
+      draft_invoices: summary.draft_invoices ?? 0,
+      overdue_invoices: summary.overdue_invoices ?? 0,
+      total_revenue: summary.total_revenue ?? 0,
+      unpaid_amount: summary.unpaid_amount ?? 0,
+      pending_amount: summary.unpaid_amount ?? 0,
       recent_invoices: invoiceList.slice(-5).reverse(),
-      monthly_revenue: monthlyData,
+      monthly_revenue: monthlyData ?? [],
     };
   },
 };
@@ -308,15 +320,15 @@ export type RecurringBilling = {
 };
 
 export const recurring = {
-  list: async () => {
+  list: async (): Promise<RecurringBilling[]> => {
     const [plans, customerData] = await Promise.all([
-      request("/recurring-billing"),
+      request("/recurring-billing") as Promise<RecurringBilling[]>,
       customers.list(),
     ]);
 
-    return plans.map((p: any) => ({
+    return plans.map((p: RecurringBilling) => ({
       ...p,
-      description: p.title,
+      description: p.title || "",
       customer: customerData.find((c: Customer) => c.id === p.customer_id),
     }));
   },
