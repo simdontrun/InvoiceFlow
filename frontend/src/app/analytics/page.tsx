@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
-import { BASE_URL, dashboard, invoices as invoicesApi, customers as customersApi, type Customer } from '@/lib/api';
+import { BASE_URL, invoices as invoicesApi, customers as customersApi, type Customer, type Invoice } from '@/lib/api';
 
 type RevenuePoint = { month: string; amount: number };
 type ClientRow = { name: string; revenue: number; invoices: number; risk: string };
@@ -30,18 +30,22 @@ export default function AnalyticsPage() {
   async function load() {
     setLoading(true);
     try {
-      const base = BASE_URL;
       const token = localStorage.getItem('token');
       const h = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+      // Allow 35 s to handle Render free-tier cold starts
+      const TIMEOUT = 35_000;
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), TIMEOUT);
 
       const [summaryRes, kpiRes, lateRes, monthlyRes, invoiceList, customerList] = await Promise.all([
-        fetch(`${base}/dashboard/summary`, { headers: h }).then(r => r.json()),
-        fetch(`${base}/analytics/kpis`, { headers: h }).then(r => r.json()),
-        fetch(`${base}/analytics/late-payments`, { headers: h }).then(r => r.json()),
-        fetch(`${base}/dashboard/monthly-revenue`, { headers: h }).then(r => r.json()),
+        fetch(`${BASE_URL}/dashboard/summary`, { headers: h, signal: controller.signal }).then(r => r.json()),
+        fetch(`${BASE_URL}/analytics/kpis`, { headers: h, signal: controller.signal }).then(r => r.json()),
+        fetch(`${BASE_URL}/analytics/late-payments`, { headers: h, signal: controller.signal }).then(r => r.json()),
+        fetch(`${BASE_URL}/dashboard/monthly-revenue`, { headers: h, signal: controller.signal }).then(r => r.json()),
         invoicesApi.getAll(),
         customersApi.list(),
       ]);
+      clearTimeout(tid);
 
       // KPIs
       const total = summaryRes.total_revenue || 0;

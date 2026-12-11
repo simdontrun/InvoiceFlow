@@ -100,9 +100,23 @@ export default function DashboardPage() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) { router.push('/login'); return; }
+
+    // On Render free tier the backend cold-starts in 20–30 s.
+    // If the first attempt times out, wait 5 s and retry once automatically.
     dashboard.analytics()
       .then(setData)
-      .catch(e => setError(e.message))
+      .catch(async (e) => {
+        const isTimeout = e?.isTimeout || e?.message?.includes('waking up') || e?.message?.includes('timed out');
+        if (isTimeout) {
+          setError('Backend is waking up — retrying in 5 seconds...');
+          await new Promise(r => setTimeout(r, 5000));
+          dashboard.analytics()
+            .then(d => { setData(d); setError(''); })
+            .catch(e2 => setError(e2.message));
+        } else {
+          setError(e.message);
+        }
+      })
       .finally(() => setLoading(false));
 
     const t = setInterval(() => setActivityIdx(i => (i + 1) % ACTIVITY.length), 3500);
@@ -147,7 +161,7 @@ export default function DashboardPage() {
 
           {error && (
             <div style={{ background: 'rgba(255,90,90,0.08)', border: '1px solid rgba(255,90,90,0.2)', borderRadius: 'var(--r)', padding: '14px 18px', marginBottom: 24, color: 'var(--red)', fontSize: 14 }}>
-              ⚠ {error} — Make sure your FastAPI backend is running on port 8000.
+              ⚠ {error}
             </div>
           )}
 

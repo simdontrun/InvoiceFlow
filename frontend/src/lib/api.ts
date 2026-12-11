@@ -264,10 +264,12 @@ export type DashboardSummary = {
 
 export const dashboard = {
   analytics: async (): Promise<DashboardAnalytics> => {
+    // Allow 35 s — Render free tier cold-starts can take 20–30 s.
+    const COLD_START_TIMEOUT = 35_000;
     const [summary, invoiceList, monthlyData] = await Promise.all([
-      request("/dashboard/summary", {}, 20_000) as Promise<DashboardSummary>,
+      request("/dashboard/summary", {}, COLD_START_TIMEOUT) as Promise<DashboardSummary>,
       invoices.list(),
-      request("/dashboard/monthly-revenue", {}, 20_000) as Promise<{ month: string; amount: number }[]>,
+      request("/dashboard/monthly-revenue", {}, COLD_START_TIMEOUT) as Promise<{ month: string; amount: number }[]>,
     ]);
 
     return {

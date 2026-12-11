@@ -27,32 +27,36 @@ const MOCK_ACTIONS = [
 ];
 
 async function callAI(messages: { role: string; content: string }[]): Promise<string> {
-  // Anthropic API can take time under load — allow 30 s before giving up.
+  // The AI assistant routes through the backend which handles API key management.
+  // Direct browser-to-Anthropic calls are not supported in production.
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30_000);
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const BASE = process.env.NEXT_PUBLIC_API_URL || 'https://invoiceflow-xb3x.onrender.com/api/v1';
+
+    const res = await fetch(`${BASE}/ai/weekly-summary`, {
       method: 'POST',
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: `You are an AI business assistant embedded in InvoiceFlow, a premium invoice & billing SaaS. 
-You help business owners with invoice management, client relationships, cash flow, and revenue growth.
-Keep responses concise, actionable, and professional. Use ₹ for Indian currency when relevant.
-Format responses clearly with bullet points or short paragraphs. Be confident and data-driven.`,
-        messages,
-      }),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
     });
+
+    if (!res.ok) {
+      return 'AI assistant is unavailable — the backend may need an OpenAI or Anthropic API key configured.';
+    }
+
     const data = await res.json();
-    return data.content?.[0]?.text || 'I couldn\'t process that request. Please try again.';
+    // If the backend has no AI key it returns a helpful message in data.summary
+    return data.summary || 'AI assistant is unavailable. Configure an AI API key on the backend to enable this feature.';
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
-      return 'The request timed out. Please try again.';
+      return 'The request timed out. The backend may be waking up — please try again in a moment.';
     }
-    return 'Connection issue. Please check your network and try again.';
+    return 'Unable to reach the AI service. Please check your connection and try again.';
   } finally {
     clearTimeout(timeoutId);
   }
