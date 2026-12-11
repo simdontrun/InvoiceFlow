@@ -1,0 +1,97 @@
+{
+  "migration_execution_id": "DE6011BA",
+  "dry_run": true,
+  "started_at": "2026-12-11T22:22:54.878961+00:00",
+  "finished_at": "2026-12-11T22:22:54.953034+00:00",
+  "duration_seconds": 0.07,
+  "source_counts": {
+    "customers_total": 13,
+    "invoices_total": 20
+  },
+  "validation": {
+    "customers_valid": 11,
+    "customers_invalid": 2,
+    "invoices_valid": 18,
+    "invoices_invalid": 2
+  },
+  "deduplication": {
+    "customers_skipped_as_duplicate": 11,
+    "invoices_skipped_as_duplicate": 18
+  },
+  "migration": {
+    "customers_migrated": 0,
+    "invoices_migrated": 0,
+    "customers_failed": 0,
+    "invoices_failed": 0
+  },
+  "reconciliation": {
+    "source_total_amount": "0",
+    "target_total_amount": "0",
+    "reconciliation_passed": true
+  },
+  "rejected_customers": [
+    {
+      "record": {
+        "legacy_id": "CUST-009",
+        "name": "",
+        "email": "contact@noname.example.com",
+        "phone": "+1-555-0109",
+        "address": "99 Unknown Lane",
+        "city": "Portland",
+        "country": "US",
+        "company_name": "",
+        "notes": "Missing name field \u2014 should be rejected",
+        "created_date": "2023-09-01"
+      },
+      "reason": "Missing required field: name"
+    },
+    {
+      "record": {
+        "legacy_id": "CUST-001",
+        "name": "Acme Technologies Duplicate",
+        "email": "dup@acme.example.com",
+        "phone": "+1-555-0199",
+        "address": "999 Dup Street",
+        "city": "San Jose",
+        "country": "US",
+        "company_name": "Acme Dup",
+        "notes": "Duplicate legacy_id \u2014 should be detected",
+        "created_date": "2023-11-01"
+      },
+      "reason": "Duplicate legacy_id in source: CUST-001"
+    }
+  ],
+  "rejected_invoices": [
+    {
+      "record": {
+        "legacy_invoice_id": "INV-L-013",
+        "legacy_customer_id": "CUST-999",
+        "description": "Orphan Invoice \u2014 no customer",
+        "amount": "-500.00",
+        "currency": "USD",
+        "issue_date": "2024-01-01",
+        "due_date": "2024-01-31",
+        "status": "paid",
+        "notes": "Invalid: missing customer ref AND negative amount"
+      },
+      "reason": "Customer reference not found or not migrated: CUST-999"
+    },
+    {
+      "record": {
+        "legacy_invoice_id": "INV-L-019",
+        "legacy_customer_id": "CUST-002",
+        "description": "Retail Platform INVALID DATE",
+        "amount": "2000.00",
+        "currency": "USD",
+        "issue_date": "not-a-date",
+        "due_date": "2024-02-19",
+        "status": "paid",
+        "notes": "Bad date \u2014 should fail validation"
+      },
+      "reason": "Invalid or unparseable issue_date: 'not-a-date'"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "final_status": "PASS"
+}

@@ -63,7 +63,6 @@ cd "$PROJECT_ROOT"
 
 set +e
 python3 -m pytest $TEST_PATH \
-    --pythonpath backend \
     --tb=short \
     -v \
     --html="$REPORTS_DIR/test_report_$TIMESTAMP.html" \

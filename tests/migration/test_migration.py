@@ -310,6 +310,13 @@ class TestMigrationLive:
 
     _DB = "sqlite:///./migration_live_test.db"
 
+    def setup_method(self):
+        """Remove the live test DB before each test method so every test starts fresh."""
+        import os
+        db_path = self._DB.replace("sqlite:///./", "")
+        if os.path.exists(db_path):
+            os.remove(db_path)
+
     def test_live_migration_migrates_valid_records(self):
         result = run_migration(
             customers_csv=CUSTOMERS_CSV,

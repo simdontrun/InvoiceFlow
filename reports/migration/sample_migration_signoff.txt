@@ -1,0 +1,36 @@
+=================================================================
+        INVOICEFLOW MIGRATION SIGN-OFF REPORT
+=================================================================
+  Execution ID     : DE6011BA
+  Mode             : DRY-RUN (no data written)
+  Started          : 2026-12-11T22:22:54.878961+00:00
+  Finished         : 2026-12-11T22:22:54.953034+00:00
+  Duration         : 0.1 seconds
+=================================================================
+  SOURCE DATA
+    Customers read         : 13
+    Invoices read          : 20
+=================================================================
+  VALIDATION
+    Customers valid        : 11
+    Customers rejected     : 2
+    Invoices valid         : 18
+    Invoices rejected      : 2
+=================================================================
+  DEDUPLICATION
+    Customers already migrated : 11
+    Invoices already migrated  : 18
+=================================================================
+  MIGRATION RESULTS
+    Customers migrated     : 0
+    Customers failed       : 0
+    Invoices migrated      : 0
+    Invoices failed        : 0
+=================================================================
+  FINANCIAL RECONCILIATION
+    Source total amount    : 0
+    Target total amount    : 0
+    Reconciliation         : ✓ PASSED
+=================================================================
+  FINAL STATUS : ✓ PASS
+=================================================================

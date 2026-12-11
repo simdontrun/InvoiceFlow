@@ -23,3 +23,25 @@ alembic/versions/*.pyc
 **/*.pyc
 .env.local
 **/.env.local
+
+# Generated report files — keep only tracked samples
+reports/migration/migration_*.json
+reports/migration/migration_signoff_*.txt
+reports/migration/migration_run_*.log
+reports/testing/junit_*.xml
+reports/testing/test_report_*.html
+reports/testing/test_run_*.log
+reports/testing/coverage_*/
+reports/testing/coverage_final/
+
+# Test and migration databases
+test_suite.db
+migration_live_test.db
+migration_target.db
+migration_test.db
+backend/app_perf.db
+backend/app_smoke.db
+backend/invoiceflow.db
+backend/test_invoiceflow.db
+backend/test.db
+.coverage
